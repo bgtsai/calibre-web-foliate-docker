@@ -21,7 +21,7 @@ def make_sc_epub():  # 第一章每段加簡體詞彙（软件、U盘、内存�
 
 EPUB = make_sc_epub()
 SETBTN = "document.querySelector('[data-cwfm-tut=\"gear\"]')"
-CB = "[...document.querySelectorAll('.cwfm-settings-panel .cwfm-field')].find(f=>/簡體轉繁體/.test(f.textContent))?.querySelector('input[type=checkbox]')"
+CB = "[...document.querySelectorAll('.cwfm-settings-panel .cwfm-field')].find(f=>/啟用轉換/.test(f.textContent))?.querySelector('input[type=checkbox]')"
 fails = []
 
 
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(4500)
     check('預設不轉換（原文簡體）', '软件' in para(pg), para(pg))
     pg.evaluate(SETBTN + ".click()"); pg.wait_for_timeout(700)
-    check('設定面板有「簡體轉繁體」且預設關', pg.evaluate(f"(()=>{{const c={CB};return !!c&&!c.checked}})()"))
+    check('設定面板有「啟用轉換」且預設關', pg.evaluate(f"(()=>{{const c={CB};return !!c&&!c.checked}})()"))
     pg.evaluate(f"(()=>{{const c={CB};c.scrollIntoView({{block:'center'}});c.click()}})()")
     pg.wait_for_load_state('load'); pg.wait_for_timeout(5500)
     t = para(pg)
