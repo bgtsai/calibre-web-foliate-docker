@@ -45,5 +45,20 @@ with sync_playwright() as p:
     check('改回 s2twp：隨身碟', '隨身碟' in para(pg), para(pg))
     errs = [e for e in errs if 'cfi' not in e]
     check('沒有頁面錯誤', not errs, errs)
+    # v1.92.0 修正：文字書切到「圖片書」設定檔（翻頁方向改變觸發重排）——v1.89.0 起 getCFI 讀 sections[-1] 丟錯、
+    # 接著「[cwfm:marker] 對位失敗」（iPad 錯誤面板 ⚠）。這裡刻意不過濾含 cfi 的錯誤
+    perr, cerr = [], []
+    pg2 = ctx.new_page()
+    pg2.on('pageerror', lambda e: perr.append(str(e)[:200]))
+    pg2.on('console', lambda m: cerr.append(m.text[:200]) if m.type == 'error' and '404' not in m.text else None)
+    pg2.goto(URL); pg2.wait_for_timeout(4500)
+    sec0 = pg2.evaluate(V + ".renderer.getContents()[0]?.index")
+    pg2.evaluate(SETBTN + ".click()"); pg2.wait_for_timeout(700)
+    clicked = pg2.evaluate("(()=>{const c=[...document.querySelectorAll('.cwfm-settings-panel .cwfm-keychip')].find(x=>/圖片書/.test(x.textContent));if(!c)return false;c.click();return true})()")
+    pg2.wait_for_timeout(4000)
+    check('切到圖片書設定檔：有點到', clicked)
+    check('切到圖片書設定檔：沒有頁面錯誤（getCFI）', not perr, perr)
+    check('切到圖片書設定檔：沒有「對位失敗」等錯誤', not cerr, cerr)
+    check('切換後還在同一章、有內容', pg2.evaluate(V + ".renderer.getContents()[0]?.index") == sec0 and len(pg2.evaluate(DOC + ".body.textContent")) > 100)
     b.close()
 print('RESULT', BR, 'FAIL' if fails else 'ALL PASS', fails)
