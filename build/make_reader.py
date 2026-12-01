@@ -52,11 +52,15 @@ def main(argv):
                        "= window.__cwfmBoot.position;", "INITIAL_POSITION 宣告")
     app = replace_once(app, '= "__INITIAL_BOOKDATA__";',
                        "= window.__cwfmBoot.bookdata;", "INITIAL_BOOKDATA 宣告")
+    # v1.90.0：opencc-js 簡轉繁程式碼（mod 的 vendor/opencc-cn2t.js），以字串嵌入，閱讀器開關打開才執行
+    opencc = (mod_dir / "vendor" / "opencc-cn2t.js").read_text(encoding="utf-8")
+    app = replace_once(app, '= "__CWFM_OPENCC__";',
+                       "= " + json.dumps(opencc) + ";", "CWFM_OPENCC_SOURCE 宣告")
     app = replace_once(app, '= "__CWFM_VERSION__";',
                        "= " + json.dumps(version) + ";", "CWFM_VERSION 宣告")
 
     leftover = sorted(set(re.findall(
-        r"__(?:BOOK_ID|VIEWER_SELECTOR|INITIAL_SETTINGS|INITIAL_POSITION|INITIAL_BOOKDATA|CWFM_VERSION)__", app)))
+        r"__(?:BOOK_ID|VIEWER_SELECTOR|INITIAL_SETTINGS|INITIAL_POSITION|INITIAL_BOOKDATA|CWFM_VERSION|CWFM_OPENCC)__", app)))
     if leftover:
         sys.exit(f"[make_reader] 錯誤：替換後仍有佔位字串殘留：{leftover}")
 
