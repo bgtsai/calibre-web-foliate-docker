@@ -20,6 +20,7 @@ for b in chromium webkit firefox; do
   python3 ft186.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.86：翻頁方向一般設定、紙色、扉頁、滑桿不卡
   python3 ft187.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.87：設定檔自動存回、內建唯讀→（已調整）、書指向設定檔、還原、圖示 14px
   python3 ft188.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.88：滑桿停頓重排／透明／觸控放大版、觸控放大與 44px 目標、預設收合與內建值、首次教學
+  python3 ft189.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.89.1：觸控點標籤（44px 可點範圍不吃掉點擊）、字型「不指定」、連字預設關、行內 px 字級換 em
   python3 feat_test.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b  # 舊版功能
 done
 python3 ft_zh2.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js chromium   # 中文介面
