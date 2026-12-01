@@ -22,6 +22,7 @@ for b in chromium webkit firefox; do
   python3 ft188.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.88：滑桿停頓重排／透明／觸控放大版、觸控放大與 44px 目標、預設收合與內建值、首次教學
   python3 ft189.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.89.1：觸控點標籤（44px 可點範圍不吃掉點擊）、字型「不指定」、連字預設關、行內 px 字級換 em
   python3 ft190.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.90.0：簡轉繁開關（預設關、切換重載、詞彙轉換、搜尋用轉換後文字）
+  python3 ft191.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b      # v1.91.0：書檔快取（ETag 條件下載、304 用快取、書改過重抓、快取被清重抓）
   python3 feat_test.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js $b  # 舊版功能
 done
 python3 ft_zh2.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js chromium   # 中文介面

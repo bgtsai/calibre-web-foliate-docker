@@ -86,7 +86,16 @@ BOOT = """    {marker}
 EARLY = """    <meta name="cwfm-docker" content="1">
     <script type="text/javascript">
     if (!window.__cwfmSafeMode) {{
-        try {{ window.__cwfmBookPrefetch = fetch('/show/{{{{ bookid }}}}/epub/file.epub', {{ credentials: 'same-origin' }}); }}
+        // v1.91.0（mod）：書檔快取——帶上次的 ETag／Last-Modified，書沒改過伺服器回 304，閱讀器改讀 IndexedDB 裡的快取
+        try {{
+            var cwfmCond = {{}};
+            try {{
+                var cwfmMeta = JSON.parse(localStorage.getItem('cwfm-bookcache-{{{{ bookid }}}}') || 'null');
+                if (cwfmMeta && cwfmMeta.etag) cwfmCond['If-None-Match'] = cwfmMeta.etag;
+                if (cwfmMeta && cwfmMeta.lm) cwfmCond['If-Modified-Since'] = cwfmMeta.lm;
+            }} catch (e) {{}}
+            window.__cwfmBookPrefetch = fetch('/show/{{{{ bookid }}}}/epub/file.epub', {{ credentials: 'same-origin', headers: cwfmCond }});
+        }}
         catch (e) {{ console.error('[cwfm:load] 預先下載書檔失敗', e); }}
     }}
     </script>"""
