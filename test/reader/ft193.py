@@ -37,7 +37,7 @@ CONTRAST = """(()=>{const c=document.createElement('canvas').getContext('2d',{wi
   const L=a=>{const f=a.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
   const st=getComputedStyle(document.documentElement),v=n=>st.getPropertyValue(n).trim();
   const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-  const base=px(v('--cwfm-bg')),card=px(v('--cwfm-bg'),v('--cwfm-surface')),lift=px(v('--cwfm-bg'),v('--cwfm-surface'),v('--cwfm-raise'));
+  const base=px(v('--cwfm-nav-bg')),card=px(v('--cwfm-detail-bg')),lift=px(v('--cwfm-detail-bg'),v('--cwfm-raise'));
   const T=px(v('--cwfm-text')),S=px(v('--cwfm-text-secondary'));
   return {navText:cr(T,base),cardText:cr(T,card),liftText:cr(T,lift),sub:cr(S,card)}})()"""
 
@@ -47,7 +47,7 @@ with sync_playwright() as p:
         ctx, pg, errs = start(b, 1280, 900, scheme)
         open_panel(pg)
         r = pg.evaluate(f"(()=>{{const n=[...document.querySelectorAll('.cwfm-sec-item')];const pr={P}.getBoundingClientRect();return {{names:n.map(x=>x.textContent.trim()),w:pr.width,right:pr.right,narrow:{P}.classList.contains('cwfm-sec-narrow')}}}})()")
-        check(f'[{scheme}] 分組清單＝15 組、順序不變、兩欄、面板寬 572', r['names'] == NAMES and r['w'] == 572 and not r['narrow'], r)
+        check(f'[{scheme}] 分組清單＝15 組、順序不變、兩欄、面板寬 556', r['names'] == NAMES and r['w'] == 556 and not r['narrow'], r)
         check(f'[{scheme}] 右邊只顯示一組，預設是設定檔', pg.evaluate(SHOWN) == ['group_theme'], pg.evaluate(SHOWN))
         bad = []
         for k in pg.evaluate("[...document.querySelectorAll('.cwfm-sec-item')].map(x=>x.dataset.cwfmSec)"):
@@ -55,6 +55,11 @@ with sync_playwright() as p:
             if pg.evaluate(SHOWN) != [k] or o['bad'] or o['h'] > 0 or not o['body']: bad.append([k, o])
             if k in ('group_theme', 'group_color', 'group_typography', 'group_layout', 'group_page_turn', 'group_keybindings', 'group_errlog'): pg.screenshot(path=f'{OUT_DIR}/v193_{BR}_{scheme}_{k}.png', clip={'x': 680, 'y': 0, 'width': 600, 'height': 900})
         check(f'[{scheme}] 每一組點了就切過去、有內容、不超出卡片、沒有左右捲動', not bad, bad)
+        # v1.93.1：沒有卡片；右邊整欄一個底色（標題列下緣到面板底、靠到右緣），左邊清單深一階
+        fl = pg.evaluate(f"""(()=>{{const R=e=>e.getBoundingClientRect(),C=e=>getComputedStyle(e);const p=R({P}),h=R(document.querySelector('.cwfm-settings-panel .cwfm-panel-header')),n=document.querySelector('.cwfm-sec-nav'),w=document.querySelector('.cwfm-fields-wrap'),g=document.querySelector('.cwfm-group.cwfm-sec-on');
+            const a=R(n),b=R(w),sum=c=>c.match(/\\d+/g).slice(0,3).reduce((x,y)=>x+ +y,0);
+            return {{top:b.top-h.bottom,bottom:p.bottom-b.bottom,right:p.right-b.right,join:b.left-a.right,left:a.left-p.left,navBottom:p.bottom-a.bottom,card:[C(g).backgroundColor,C(g).boxShadow,C(g).borderTopWidth],nav:sum(C(n).backgroundColor),det:sum(C(w).backgroundColor)}}}})()""")
+        check(f'[{scheme}] 右邊整欄一個底色、兩欄相接填滿、左邊深一階、沒有卡片', all(abs(fl[k]) < .6 for k in ('top', 'bottom', 'right', 'join', 'left', 'navBottom')) and fl['card'] == ['rgba(0, 0, 0, 0)', 'none', '0px'] and fl['det'] - fl['nav'] >= 24, fl)
         c = pg.evaluate(CONTRAST)
         check(f'[{scheme}] 對比度：主要字 ≥7、次要字 ≥4.5', min(c['navText'], c['cardText'], c['liftText']) >= 7 and c['sub'] >= 4.5, c)
         sh = pg.evaluate("""(()=>{const s=(e)=>{const c=getComputedStyle(e);return c.backgroundColor+'|'+c.boxShadow};const on=document.querySelector('.cwfm-sec-item.cwfm-sec-on');
@@ -70,7 +75,7 @@ with sync_playwright() as p:
     open_panel(pg); go(pg, 'group_typography')
     g = pg.evaluate(f"""(()=>{{const R=e=>e.getBoundingClientRect();const pr=R({P});const n=R(document.querySelector('.cwfm-sec-item'));const c=R(document.querySelector('.cwfm-group.cwfm-sec-on'));
         const rows=[...document.querySelectorAll('.cwfm-sec-item')].map(e=>[R(e).height,R(e).top]);return {{navL:n.left-pr.left,navW:n.width,cardL:c.left-pr.left,cardW:c.width,rows}}}})()""")
-    check('柵格：清單 2 格（156）、卡片 4 格＋內距（352）、左緣 16／188、列高 32、列距是 4 的倍數', [g['navL'], g['navW'], g['cardL'], g['cardW']] == [16, 156, 188, 352] and all(h == 32 for h, _ in g['rows']) and all(round(g['rows'][i+1][1]-g['rows'][i][1], 2) % 4 == 0 for i in range(14)), g)
+    check('柵格：清單 2 格（156）、設定內容 4 格（320）、左緣 16／204、列高 32、列距是 4 的倍數', [g['navL'], g['navW'], g['cardL'], g['cardW']] == [16, 156, 204, 320] and all(h == 32 for h, _ in g['rows']) and all(round(g['rows'][i+1][1]-g['rows'][i][1], 2) % 4 == 0 for i in range(14)), g)
     cl = pg.evaluate("(()=>{const n=document.querySelector('.cwfm-sec-nav').getBoundingClientRect(),i=document.querySelector('.cwfm-sec-item').getBoundingClientRect(),h=document.querySelector('.cwfm-settings-panel h3').getBoundingClientRect();return [n.right-i.right,i.left-n.left,h.left-i.left]})()")
     check('選中格左右都留 ≥4px 不被捲動區切掉、標題左緣跟清單切齊', cl[0] >= 4 and cl[1] >= 4 and abs(cl[2]) < .6, cl)
     sv = pg.evaluate("window.__cwfm.settings.settingsSection")
@@ -126,7 +131,7 @@ with sync_playwright() as p:
                 if o['bad'] or o['h'] > 0: bad.append([k, o])
                 if k in ('group_theme', 'group_color', 'group_typography'): pg.screenshot(path=f'{OUT_DIR}/v193_ipad{w}_{k}.png')
             q = pg.evaluate(f"({{w:{P}.getBoundingClientRect().width,rows:[...document.querySelectorAll('.cwfm-sec-item')].map(e=>e.getBoundingClientRect().height),cut:[...document.querySelectorAll('.cwfm-sec-item')].filter(e=>e.scrollWidth>e.clientWidth).map(e=>e.textContent)}})")
-            check(f'iPad {w}×{h}：兩欄 604、每列 44、清單文字沒被切、內容不超出', q['w'] == 604 and all(x == 44 for x in q['rows']) and not q['cut'] and not bad, [q, bad]); ctx.close()
+            check(f'iPad {w}×{h}：兩欄 588、每列 44、清單文字沒被切、內容不超出', q['w'] == 588 and all(x == 44 for x in q['rows']) and not q['cut'] and not bad, [q, bad]); ctx.close()
         ctx = b.new_context(viewport={'width': 1024, 'height': 1366}, locale='en-US', is_mobile=True, has_touch=True); ctx.add_init_script(INIT); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(4000); open_panel(pg)
         cut = pg.evaluate("[...document.querySelectorAll('.cwfm-sec-item')].filter(e=>e.scrollWidth>e.clientWidth).map(e=>[e.textContent,e.scrollWidth,e.clientWidth])")
         check('iPad 英文：清單文字沒被切', not cut, cut); pg.screenshot(path=f'{OUT_DIR}/v193_ipad_en.png'); ctx.close()
