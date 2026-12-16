@@ -3,6 +3,10 @@
 <title>Calibre-Web Foliate Docker 建置狀態</title>
 <description>每日檢查上游 linuxserver/calibre-web 並自動建置的執行紀錄</description>
 <link>https://github.com/bgtsai/calibre-web-foliate-docker</link>
+<item><title>🔵 21:43 2026.12.16｜已更新建置</title><description><![CDATA[【摘要】推送觸發，已重新建置並推送 image<br>
+【上游版本】0.6.27-ls413 → 0.6.28-ls414（2026-12-15 發布）<br>
+【閱讀器版本】mod v1.93.0（6981f10）<br>
+【image】ghcr.io/bgtsai/calibre-web-foliate-docker:latest]]></description><pubDate>Wed, 16 Dec 2026 13:44:32 +0000</pubDate><guid isPermaLink="false">cwfm-docker-49810692981-1</guid></item>
 <item><title>🔴 08:06 2026.12.16｜建置失敗</title><description><![CDATA[【摘要】上游有新版，但建置失敗，image 維持上一版<br>
 【上游版本】0.6.27-ls413 → 0.6.28-ls414（2026-12-15 發布）<br>
 【閱讀器版本】mod v1.92.0（2980e9c）<br>
@@ -68,8 +72,4 @@
 <item><title>🟢 23:01 2026.11.30｜上游無更新</title><description><![CDATA[【摘要】上游 linuxserver/calibre-web 沒有新版，本次不建置<br>
 【上游版本】0.6.27-ls412（2026-11-29 發布）<br>
 【閱讀器版本】mod v1.89.0（c2f9033）]]></description><pubDate>Mon, 30 Nov 2026 15:02:18 +0000</pubDate><guid isPermaLink="false">cwfm-docker-46445557983-1</guid></item>
-<item><title>🔵 21:04 2026.11.29｜已更新建置</title><description><![CDATA[【摘要】上游有新版，已重新建置並推送 image<br>
-【上游版本】0.6.27-ls411 → 0.6.27-ls412（2026-11-29 發布）<br>
-【閱讀器版本】mod v1.89.0（c2f9033）<br>
-【image】ghcr.io/bgtsai/calibre-web-foliate-docker:latest]]></description><pubDate>Sun, 29 Nov 2026 13:05:43 +0000</pubDate><guid isPermaLink="false">cwfm-docker-46265490449-1</guid></item>
 </channel></rss>
