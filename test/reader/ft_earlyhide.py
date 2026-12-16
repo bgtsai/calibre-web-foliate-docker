@@ -1,7 +1,7 @@
 """v1.81.2：第一個畫面就看不到 Calibre-Web 原生閱讀介面（側邊欄、設定視窗、遮罩、#main 裡 #viewer 以外的東西）。
 用法：python3 ft_earlyhide.py <patched read.html> <reader.js> <browser>
   Docker：擋掉閱讀器程式（cwfm-reader.js），看只靠 read.html 裡的 cwfm-early-hide 能不能藏住。
-  Tampermonkey：上游原版 read.html（read-0.6.27.html）＋只跑 user.js 外殼（不注入閱讀器），看 document-start 的樣式能不能藏住。
+  Tampermonkey：上游原版 read.html（read-0.6.28.html）＋只跑 user.js 外殼（不注入閱讀器），看 document-start 的樣式能不能藏住。
   最後跑一次完整開書，確認最後畫面跟原本一樣（書有開、閱讀區可見）。
 """
 import sys, os
@@ -11,7 +11,7 @@ USERJS = open(os.environ.get('CWFM_MOD_DIR', '../calibre-web-foliate-mod') + '/c
 GM = "window.GM_getValue=(k,d)=>d;window.GM_setValue=()=>{};window.GM_addElement=(t,a)=>{const e=document.createElement(t);if(t!=='script'){Object.assign(e,a);(document.head||document.documentElement).appendChild(e);}return e;};"
 VIS = """[...document.querySelectorAll('#sidebar, #settings-modal, body > div.overlay, #main > :not(#viewer)')]
   .filter(e=>{const s=getComputedStyle(e);const r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&r.width>0&&r.height>0}).map(e=>e.id||e.className||e.tagName)"""
-UPSTREAM = open('read-0.6.27.html', encoding='utf-8').read()
+UPSTREAM = open('read-0.6.28.html', encoding='utf-8').read()
 with sync_playwright() as p:
     b = getattr(p, BROWSER).launch()
     # ---- Docker：擋掉閱讀器 ----

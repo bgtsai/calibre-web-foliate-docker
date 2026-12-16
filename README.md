@@ -56,7 +56,7 @@ See that repo's README for details (naming convention, what happens if the conta
 ![Error log settings (dark theme)](docs/errlog_en.png)
 
 - **Error panel**: when something fails on the reader page, a red "⚠ count" button appears at the bottom left; tap it to see the steps and errors of this session and copy them in one click. Messages that come from browser restrictions and carry no useful detail (such as a `Script error.` without a file name) are not shown.
-- **Save error logs to the server (off by default)**: in the "Error log" card at the bottom of the reader settings. The card explains what is recorded, where it is stored, who can see it and for how long, and turning it on asks you to confirm again — **turning it on means you agree that logs are stored on this server (`/config/cwfm.db`, never sent to any outside website) and that you and the server's administrator can see them**. The latest 50 failed sessions are kept per user.
+- **Save error logs to the server (off by default)**: in the "Error log" section of the reader settings. The card explains what is recorded, where it is stored, who can see it and for how long, and turning it on asks you to confirm again — **turning it on means you agree that logs are stored on this server (`/config/cwfm.db`, never sent to any outside website) and that you and the server's administrator can see them**. The latest 50 failed sessions are kept per user.
 - **Download log** saves a `.txt` with host addresses masked as `<host>` (paths kept), ready to attach to a GitHub issue. **Clear log** deletes only your own logs. Both buttons are disabled while the switch is off; turning the switch off asks whether to delete the logs already on the server.
 - **Administrators** can add `?all=1` to the address above to see every user's logs, each labeled with the user name; it only works for Calibre-Web admin accounts.
 
@@ -108,7 +108,7 @@ See that repo's README for details (naming convention, what happens if the conta
 - **Disable ligatures** turns off OpenType ligature substitution. Some fonts use ligatures to convert text (common in display-level Traditional/Simplified Chinese conversion fonts); with custom letter spacing, certain words can look tighter than the text around them. Turning this on evens the spacing, at the cost of the font's substitution features.
 
 > [!TIP]
-> Every number field accepts typing, and the **− / +** buttons on either side step the value (hold to repeat). Focus a slider or a number box to fine-tune with the arrow keys or the mouse wheel.
+> Every number field accepts typing, and the **− / +** buttons on either side step the value (hold to repeat). Dragging a slider pops up a magnified ruler (mouse and touch) marking the minimum, maximum and default. Focus a slider or a number box to fine-tune with the arrow keys or the mouse wheel.
 
 ### Layout
 
@@ -143,8 +143,8 @@ See that repo's README for details (naming convention, what happens if the conta
 ### Interface
 
 - **Loading indicator**: large books show "Loading" with a download percentage instead of a blank screen. The book starts downloading as soon as the page opens, in parallel with loading the reader itself.
-- **Settings panel**: columns adapt to the available width and the header stays fixed while scrolling; all icon buttons share one size and style.
-- **Language**: Traditional Chinese or English based on the browser's preferred content language, or set manually at the bottom of the settings (reload to apply).
+- **Settings panel**: sections are listed on the left and only the selected one is shown on the right; on narrow screens you pick a section first and then go back. It reopens where you left off; all icon buttons share one size and style.
+- **Language**: Traditional Chinese or English based on the browser's preferred content language, or set manually in the "語言 / Language" section of the settings (reload to apply).
 
 ## Differences from the userscript version
 
@@ -160,7 +160,7 @@ The reader is built from the userscript's source at a pinned version, so the fea
 
 The interface defaults to Traditional Chinese or English based on your browser's reported "preferred language for web content" — if it starts with `zh`, Chinese is shown; otherwise English. This setting is independent of your browser's own UI language (menus, buttons, etc.) — a browser with a Chinese interface doesn't necessarily report Chinese as the preferred web content language. If the auto-detected result isn't what you want, you can:
 
-- Go to the "語言 / Language" section at the bottom of the settings panel and manually set the display language (a page reload is required for the change to take effect); or
+- Go to the "語言 / Language" section of the settings panel and manually set the display language (a page reload is required for the change to take effect); or
 - Adjust your browser's "preferred language for web content" setting (in Firefox: Settings → General → Language → Choose your preferred language for displaying pages, and move Traditional Chinese to the top of the list).
 
 ## How it works
@@ -170,9 +170,9 @@ The reader code is not duplicated here. When the image is built, it is assembled
 | File | Description |
 |---|---|
 | `cps/static/js/cwfm/cwfm-reader.js` | foliate-js engine + reader interface, generated from the mod source by `build/make_reader.py` |
-| `cps/templates/read.html` | Patched in place by `build/patch_read_html.py`: the old epub.js reader's scripts and styles are removed; the error panel, loading indicator, early book download and the script above are added; the rest of the page is kept |
+| `cps/themes/standard/templates/read.html` | Patched in place by `build/patch_read_html.py`: the old epub.js reader's scripts and styles are removed; the error panel, loading indicator, early book download and the script above are added; the rest of the page is kept |
 | `cps/cwfm_api.py` | Server API for bookmarks, jump history and error logs (`/cwfm/api/`), stored in `/config/cwfm.db` without touching Calibre-Web's own `app.db`; added by `build/patch_calibre_web.py` and registered in `cps/main.py` |
-| `cps/templates/login.html` | A small script so that opening a position link while signed out still lands on that position after signing in |
+| `cps/themes/<theme>/templates/login.html` | A small script in every theme's login page so that opening a position link while signed out still lands on that position after signing in |
 
 The patch only changes the files in the table: the rest of Calibre-Web (server, other pages, library, bookmarks, users) is untouched. Before writing anything, the patch checks that every anchor it relies on in `read.html` is present exactly once; if an upstream release changes that page, the build stops with an error and the previous image stays in place instead of producing a broken page. The iOS 15 conversion lives in `build/legacy/`, the error panel in `build/error_panel.html`.
 

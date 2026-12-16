@@ -5,7 +5,7 @@
 # 要打包的 calibre-web-foliate-mod 版本（完整 commit SHA）。
 # 改這一行就是「升級閱讀器」；它同時是瀏覽器端的快取破壞參數，
 # 換版本後瀏覽器一定會重新下載，不會拿到舊檔。
-ARG CWFM_MOD_REF=2980e9c021de60e8bd1ea7230837471dab1f783b
+ARG CWFM_MOD_REF=6981f1073b2aa49f8681a417a69dffc224c2c595
 # 【診斷用】1 = 在閱讀器程式裡插入檢查點，找 iOS 15 載入時當機的位置；平常為 0（iPad 已確認穩定）。
 ARG CWFM_CHECKPOINTS=0
 
@@ -45,9 +45,10 @@ LABEL org.opencontainers.image.licenses="GPL-3.0"
 
 COPY --from=reader /out/cwfm-reader.js /app/calibre-web/cps/static/js/cwfm/cwfm-reader.js
 COPY build/patch_read_html.py build/error_panel.html build/patch_calibre_web.py build/cwfm_api.py /tmp/cwfm-build/
+# Calibre-Web 0.6.28 起範本在 cps/themes/<主題>/templates/；read.html 只有 standard 一份，其他主題找不到時會退回它。
 # linuxserver 的 image 若沒有把 python3 放進 PATH，改用它內建的 venv
 RUN set -eu; \
     PY=$(command -v python3 || echo /lsiopy/bin/python3); \
-    "$PY" /tmp/cwfm-build/patch_read_html.py /app/calibre-web/cps/templates/read.html "$(echo "${CWFM_MOD_REF}" | cut -c1-7)-legacy4-chk${CWFM_CHECKPOINTS}"; \
+    "$PY" /tmp/cwfm-build/patch_read_html.py /app/calibre-web/cps/themes/standard/templates/read.html "$(echo "${CWFM_MOD_REF}" | cut -c1-7)-legacy4-chk${CWFM_CHECKPOINTS}"; \
     "$PY" /tmp/cwfm-build/patch_calibre_web.py /app/calibre-web/cps; \
     rm -rf /tmp/cwfm-build

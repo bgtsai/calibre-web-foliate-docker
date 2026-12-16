@@ -34,6 +34,6 @@ python3 ah.py /tmp/cwfm-test/dp.html /tmp/cwfm-test/dr.js chromium       # 自�
 - 觸控（手機／平板）只有 Chromium 能模擬（`is_mobile`＋`has_touch`），WebKit／Firefox 會略過那幾項。
 - 測試環境已知會出現一則「初始鎖定定位點失敗」（從頭開書時，舊版也有），⚠ 1 屬正常。
 - `shot_readme2.py`：重拍 README 截圖（中文書／英文書各一，`SHOT_TM=1` 拍 Tampermonkey 版——沒有伺服器 API、不會出現錯誤紀錄區）。
-- `read-0.6.27.html` 是 Calibre-Web 原版 `cps/templates/read.html`（對應版本），測試前由 `patch_read_html.py` 修改。
+- `read-0.6.28.html` 是 Calibre-Web 原版 `cps/themes/standard/templates/read.html`（對應版本），測試前由 `patch_read_html.py` 修改。
 - 圖片書測試（ft184～187）預設用 `make_image_epub.py` 現場產生的純圖片 EPUB（cover＋30 頁、1650×2390、有書名／作者／出版社）；
   `CWFM_EPUB=<路徑>` 可改用真書。單獨產生檔案：`python3 make_image_epub.py out.epub [--no-publisher] [--dir rtl|ltr]`。

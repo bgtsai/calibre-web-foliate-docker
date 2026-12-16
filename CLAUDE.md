@@ -17,7 +17,7 @@
   規格見 mod 的 `docs/spec-v1.79.md` §8。
 
 ## 改閱讀器的完整流程
-（使用者訂定的測試順序：mod 所有修改改完、自檢通過後**只推送一次**，給 Tampermonkey 安裝連結；使用者換回上游原版 linuxserver image 用 Tampermonkey 測試——Docker 版與腳本同時存在會互相干擾；使用者確認 OK 後才做下面第 3 步更新 Docker。）
+（使用者 2026-12-16 改訂：mod 改完、自檢通過 → **直接更新並發布 Docker，不找他測 Tampermonkey 版**；他更新 NAS 後一次檢查。他現在只用 Docker 版。）
 1. **mod repo**（`bgtsai/calibre-web-foliate-mod`），細節照它的 `CLAUDE.md`：
    - 只改 `src/app-ui.js`（介面）或 `foliate-src/bundle.js`（引擎）
    - 改 `calibre-web-foliate-mod.user.js` 第 4 行 `@version`
@@ -43,10 +43,12 @@
   加開機腳本（localStorage 取代 GM_setValue）。網址加 `?cwfm=safe` 是安全模式（不載入閱讀器、只看上次錯誤紀錄）。
 - `build/error_panel.html`：iPad 上沒有開發者工具，錯誤直接顯示在畫面上（ES5 寫法）。
 - `build/patch_calibre_web.py`：複製 `cwfm_api.py` 進 `cps/`、在 `main.py` 的 `app.register_blueprint(editbook)` 後註冊、
-  `login.html` 加暫存定位腳本；插入點必須剛好 1 處，上游改版對不上就建置失敗。
+  每個主題的 `login.html` 加暫存定位腳本；插入點必須剛好 1 處、`LOGIN_THEMES` 一份都不能少，上游改版對不上就建置失敗。
+- **範本位置（0.6.28 起）**：`cps/themes/<主題>/templates/`。`read.html` 只有 standard 一份（caliblur 會退回用它）；`login.html` 有 standard、caliblur 兩份。0.6.27 以前在 `cps/templates/`。
 - 開機段落（`patch_read_html.py`）另外提供 `bookdata`（localStorage 的 `cwfm-bookdata-<書號>`）與 `api`（`url_for('cwfm_api.base')`）。
-- API 整合測試：`pip install calibreweb==<版本>` 到 venv，對安裝的 `calibreweb/cps` 跑 `patch_calibre_web.py`，
-  把 `app.db` 的 `config_calibre_dir` 指到 janeczku/calibre-web repo 的 `library/`，啟動後用 requests 登入（admin/admin123）打 API。
+- 實機整合測試（上游改版時一定要跑）：clone janeczku/calibre-web 的對應 tag、venv 裝 `requirements.txt`，對 `cps/` 跑兩支 patch、放進 `cwfm-reader.js`，
+  `CALIBRE_DBPATH=<資料夾>` 先啟動一次產生 `app.db`，再把 `settings` 的 `config_calibre_dir` 指到 repo 的 `library/`（裡面沒有書，要自己塞一本 EPUB 進 `metadata.db`）、
+  `config_theme` 設 0（standard）／1（caliblur），重新啟動後用 Playwright 登入（admin/admin123）：開書、翻頁、書籤 API、未登入開 `#cfi=` 連結後登入回到原位。測試頁要先設 sessionStorage `cwfm-no-tutorial`，不然首次教學會擋住翻頁。
 
 ## 測試
 `test/run_test.py`：無頭瀏覽器模擬 Calibre-Web 開書頁（含相同 CSP、壓縮過的測試 EPUB）。
@@ -59,7 +61,7 @@ python3 test/run_test.py /tmp/p.html /tmp/r.js chromium   # 再跑 webkit、fire
 ```
 環境變數：`DELETE_APIS=1`（刪掉 iOS 15 沒有的內建函式，確認代用品有補上）、`FS_TEST=1`（全螢幕）、
 `COLOR_TEST=1`（配色/跟隨系統）、`NAV_TEST=1`（換章節後游標隱藏與面板深淺）、`SAFE_AFTER=1`（安全模式）、`WAIT=毫秒`。
-原版 `read.html` 取自 janeczku/calibre-web 對應版本的 `cps/templates/read.html`。
+原版 `read.html` 取自 janeczku/calibre-web 對應版本的 `cps/themes/standard/templates/read.html`（repo 內已存一份 `test/reader/read-0.6.28.html`）。
 已知：測試環境會出現一則 `[cwfm:align] Failed to lock initial anchor`，舊版也有，與功能無關。
 
 ## 上游 Calibre-Web 自動更新

@@ -4,7 +4,7 @@ with sync_playwright() as p:
     b=getattr(p,BROWSER).launch()
     for touch in (True, False):
         c=b.new_context(viewport={'width':1000,'height':800},has_touch=touch)
-        pg=c.new_page(); pg.add_init_script("localStorage.setItem('cwfm-settings', %s)"%json.dumps(json.dumps({"autoHideToolbar":True})))
+        pg=c.new_page(); pg.add_init_script("sessionStorage.setItem('cwfm-v188-test','1')")  # 用正式的預設（工具列自動隱藏）；v1.87 起只寫 autoHideToolbar 會被設定檔蓋掉
         pg.goto(url); pg.wait_for_timeout(4000); pg.mouse.move(500,400); pg.wait_for_timeout(200)
         # key paging without any click
         s0=pg.evaluate("document.querySelector('foliate-view').renderer.start"); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(600)

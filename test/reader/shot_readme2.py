@@ -42,24 +42,27 @@ with sync_playwright() as p:
         STATE['bookmarks'] = dict(BM_EN if lang == 'en' else BM_ZH)
         STATE['bookmark'] = None
         ctx=b.new_context(viewport={'width':1480,'height':1000}, device_scale_factor=2)
-        pg=ctx.new_page(); pg.add_init_script("localStorage.setItem('cwfm-settings', %s)" % json.dumps(json.dumps(st(lang))))
+        pg=ctx.new_page(); pg.add_init_script("sessionStorage.setItem('cwfm-v188-test','1')"); pg.add_init_script("localStorage.setItem('cwfm-settings', %s)" % json.dumps(json.dumps(st(lang))))
         if TM: pg.add_init_script("Object.defineProperty(window,'__cwfmBoot',{configurable:true,get(){return this.__b},set(v){if(v)delete v.api;this.__b=v}})")  # 模擬 Tampermonkey 版：沒有伺服器 API
         pg.goto(URL); pg.wait_for_timeout(3500); pg.mouse.move(620,500)
         pg.evaluate("[...document.querySelectorAll('button')].filter(b=>/^⚠/.test(b.textContent)).forEach(b=>b.style.visibility='hidden')")  # 測試環境已知的初始鎖定訊息，截圖不需要
         # 設定面板
-        btns='document.querySelectorAll(".cwfm-toolbar-top button")'
-        pg.evaluate(btns+"["+btns+".length-2].click()"); pg.wait_for_timeout(900)
+        # v1.93：二級面板。設定檔蓋掉 localStorage 的值，所以配色與字級在面板上真的調
+        GO = lambda k: (pg.evaluate(f"document.querySelector('.cwfm-sec-item[data-cwfm-sec=\"{k}\"]').click()"), pg.wait_for_timeout(400))
+        pg.evaluate("document.querySelector('[data-cwfm-tut=\"gear\"]').click()"); pg.wait_for_timeout(900)
+        GO('group_color')
+        pg.locator('.cwfm-group.cwfm-sec-on').get_by_text('墨金' if lang == 'zh' else 'Old Gold', exact=True).first.click(); pg.wait_for_timeout(1500)
         pg.screenshot(path=f'readme_settings_{lang}' + ('_tm' if TM else '') + '.png')
         if TM: ctx.close(); continue
         # 錯誤紀錄卡（設定面板最後一組）
-        pg.evaluate("document.querySelector('.cwfm-errlog-card').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
+        GO('group_errlog')
         pg.evaluate("(()=>{const a=document.querySelector('.cwfm-errlog-card .cwfm-field-hint a');a.textContent='http://<calibre-web>/cwfm/api/errlog'})()")
         bx=pg.evaluate("(()=>{const r=document.querySelector('.cwfm-errlog-card').closest('.cwfm-group').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()")
         pg.screenshot(path=f'readme_errlog_{lang}.png', clip={'x':bx[0]-8,'y':bx[1]-8,'width':bx[2]+16,'height':bx[3]+16})
         pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.cwfm-panel.cwfm-open').forEach(p=>p.classList.remove('cwfm-open'))"); pg.wait_for_timeout(300)
         # 目錄＋書籤卡片
         pg.evaluate(f"{VIEW}.goTo('epubcfi(/6/2!/4/2)')"); pg.wait_for_timeout(600)
-        pg.click('button[aria-label="目錄"], button[aria-label="Table of Contents"]', force=True); pg.wait_for_timeout(900)
+        pg.mouse.move(620,5); pg.wait_for_timeout(400); pg.evaluate("""document.querySelector('button[aria-label="目錄"], button[aria-label="Table of Contents"]').click()"""); pg.wait_for_timeout(900)
         rows=pg.query_selector_all('.cwfm-bm-row'); r=rows[1].bounding_box()
         pg.mouse.move(r['x']+60, r['y']+r['height']/2); pg.wait_for_timeout(600)
         pg.screenshot(path=f'readme_bookmarks_{lang}.png')
