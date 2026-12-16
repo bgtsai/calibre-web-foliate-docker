@@ -124,18 +124,13 @@ with sync_playwright() as p:
     page.evaluate("document.querySelectorAll('.cwfm-toolbar-top button')[1].click()"); page.wait_for_timeout(800)
     info = page.evaluate("""(()=>{const p=document.querySelector('.cwfm-settings-panel');const body=p.querySelector('.cwfm-panel-body');const fw=p.querySelector('.cwfm-fields-wrap');
       return {cols:fw.querySelectorAll(':scope>.cwfm-masonry-col').length, groups:fw.querySelectorAll('.cwfm-group').length, hscroll: body.scrollWidth>body.clientWidth+1, vscroll: body.scrollHeight>body.clientHeight+1, headerFixed: getComputedStyle(p).overflow}})()""")
-    check('瀑布流', info['cols'] >= 1 and not info['hscroll'], info)
+    check('設定面板（沿用舊預設時全部分組一起顯示）沒有左右捲動', info['groups'] >= 14 and not info['hscroll'], info)
     page.set_viewport_size({'width': 700, 'height': 760}); page.wait_for_timeout(900)
     info2 = page.evaluate("""(()=>{const p=document.querySelector('.cwfm-settings-panel');const body=p.querySelector('.cwfm-panel-body');const fw=p.querySelector('.cwfm-fields-wrap');
-      body.scrollTop=400; const hdr=p.querySelector('.cwfm-panel-header').getBoundingClientRect();
+      fw.scrollTop=400; const hdr=p.querySelector('.cwfm-panel-header').getBoundingClientRect();
       return {cols:fw.querySelectorAll(':scope>.cwfm-masonry-col').length, hscroll: body.scrollWidth>body.clientWidth+1, headerTop: Math.round(hdr.top), panelTop: Math.round(p.getBoundingClientRect().top), headerW: Math.round(hdr.width), panelW: Math.round(p.getBoundingClientRect().width)}})()""")
-    check('縮放後重算且只上下捲、標題固定', info2['cols'] < max(info['cols'], 2) and not info2['hscroll'] and info2['headerTop'] == info2['panelTop'] and info2['headerW'] == info2['panelW'], info2)
+    check('縮小視窗後只上下捲、標題固定', not info2['hscroll'] and info2['headerTop'] == info2['panelTop'] and info2['headerW'] == info2['panelW'], info2)
     page.screenshot(path=f'{OUT}/feat_{BROWSER}_{int(PRECISE)}_panel.png')
-    order = page.evaluate("[...document.querySelectorAll('.cwfm-masonry-col')].map(c=>c.children.length)")
-    page.evaluate("(()=>{const g=document.querySelector('.cwfm-group');const d=document.createElement('div');d.style.height='1500px';d.className='cwfm-test-pad';g.appendChild(d)})()")
-    page.wait_for_timeout(500)
-    order2 = page.evaluate("[...document.querySelectorAll('.cwfm-masonry-col')].map(c=>c.children.length)")
-    check('內容增減自動重算', order2 != order or len(order) == 1, f'{order} -> {order2}')
     # Auto 分頁
     auto = page.evaluate("""(()=>{const f=[...document.querySelectorAll('.cwfm-field')].find(f=>f.querySelector('.cwfm-color-mode-tab') && f.querySelectorAll('.cwfm-color-mode-tab').length===4);
       return f? f.querySelector('.cwfm-color-mode-tab.active').textContent + ' ' + f.querySelector('.cwfm-color-value-input').value : null})()""")

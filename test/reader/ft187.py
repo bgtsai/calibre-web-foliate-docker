@@ -55,7 +55,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1200, 'height': 800}, locale='zh-TW')
     # 舊資料：v1.84～86 的 builtinProfiles 與每本書一份設定值 v → 丟掉、回到程式預設
     pg = page(ctx, {'builtinProfiles': {'text': {'fontSize': 250}}, 'bookSettings': {str(BOOK_ID): {'v': {'fontSize': 260}, 'b': {}, 't': 1}},
-                    'groupCollapsedState': {'關於': True}, 'colorPickerModeByKey': {'customTextColor': 'HSV'}, 'savedColorSchemes': [{'id': 'c1', 'name': '我的配色', 'textColor': '#111111', 'backgroundColor': '#eeeeee'}], 'uiLanguage': 'zh'})
+                    'settingsSection': 'group_about', 'colorPickerModeByKey': {'customTextColor': 'HSV'}, 'savedColorSchemes': [{'id': 'c1', 'name': '我的配色', 'textColor': '#111111', 'backgroundColor': '#eeeeee'}], 'uiLanguage': 'zh'})
     font0 = pg.evaluate(f"{S}.fontSize")
     check('舊的 builtinProfiles 與 bookSettings[書].v 丟掉：用內建文字書的程式預設（不是 250／260）', font0 not in (250, 260), font0)
     open_panel(pg)
@@ -107,10 +107,10 @@ with sync_playwright() as p:
     check('區塊〔還原〕：回到起點並存回、按鈕消失', s['font'] == start_font and s['saved']['文字書（已調整）'] == start_font and s['status'] is None and s['hdr'] is None and s['dot'] == [False], s)
     # 介面狀態／素材庫／語言不跟設定檔（使用者定案：介面狀態不納入）
     vals = pg.evaluate(f"{LS}.savedThemes[0].values")
-    check('設定檔不含介面狀態、素材庫、語言、錯誤紀錄', not any(k in vals for k in ['groupCollapsedState', 'colorPickerModeByKey', 'tocFilter', 'savedColorSchemes', 'fontNameHistory', 'uploadedFonts', 'uiLanguage', 'errlogUpload']), sorted(vals))
+    check('設定檔不含介面狀態、素材庫、語言、錯誤紀錄', not any(k in vals for k in ['settingsSection', 'colorPickerModeByKey', 'tocFilter', 'savedColorSchemes', 'fontNameHistory', 'uploadedFonts', 'uiLanguage', 'errlogUpload']), sorted(vals))
     pg.evaluate(f"{PROF}.querySelector('.cwfm-keychip[data-cwfm-profile=\"builtin:text\"] .cwfm-keychip-text').click()"); pg.wait_for_timeout(800)
-    g = pg.evaluate(f"[{S}.groupCollapsedState['關於'], {S}.colorPickerModeByKey.customTextColor, {S}.savedColorSchemes.length, {S}.uiLanguage]")
-    check('切換設定檔後：分組收合、取色器模式、自訂配色、語言都不變', g == [True, 'HSV', 1, 'zh'], g)
+    g = pg.evaluate(f"[{S}.settingsSection, {S}.colorPickerModeByKey.customTextColor, {S}.savedColorSchemes.length, {S}.uiLanguage]")
+    check('切換設定檔後：停在哪一組、取色器模式、自訂配色、語言都不變', g == ['group_about', 'HSV', 1, 'zh'], g)
     close_panel(pg); pg.close()
 
     # ---------- 3. 書指向設定檔、共用：重開記得用哪個；另一本指向同一份的書拿到同樣的值 ----------

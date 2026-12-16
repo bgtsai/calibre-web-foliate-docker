@@ -34,14 +34,14 @@ with sync_playwright() as p:
         return {{during, afterPause, shown:sl.closest('.cwfm-field').querySelector('.cwfm-value-input').value, setting:window.__cwfm.settings.fontSize}}}})()""")
     check('停頓即重排：連續拖 8 格（每 100ms）中途 0 次重排、停住後 1 次；放開套用最終值', r['during'] == 0 and r['afterPause'] == 1 and r['shown'] == '150' and r['setting'] == 150, r)
 
-    # 2. 滑鼠按住滑桿：面板 5%，放開恢復；沒有放大版
+    # 2. 滑鼠按住滑桿：面板 5%、也有放大版（v1.93.0），放開恢復
     box = pg.evaluate(f"(()=>{{const r={FONT}.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}})()")
     pg.mouse.move(box[0] + box[2] * 0.3, box[1] + box[3] / 2); pg.mouse.down(); pg.wait_for_timeout(450)
     op = pg.evaluate("getComputedStyle(document.querySelector('.cwfm-settings-panel')).opacity")
     mag = pg.evaluate("!!document.querySelector('.cwfm-mag')")
     pg.mouse.move(box[0] + box[2] * 0.5, box[1] + box[3] / 2, steps=5); pg.mouse.up(); pg.wait_for_timeout(300)
     op2 = pg.evaluate("getComputedStyle(document.querySelector('.cwfm-settings-panel')).opacity")
-    check('滑鼠按住：設定面板 opacity 0.05、沒有放大版；放開恢復 1', abs(float(op) - 0.05) < 0.01 and not mag and op2 == '1', [op, mag, op2])
+    check('滑鼠按住：設定面板 opacity 0.05、有放大版（v1.93.0）；放開恢復 1', abs(float(op) - 0.05) < 0.01 and mag and op2 == '1', [op, mag, op2])
 
     # 3. 觸控按下：彈出放大版，值不跳、指針對準手指；相對拖動每格 12px；上下移動不影響
     pg.evaluate(f"{FONT}.value='150';{FONT}.dispatchEvent(new Event('change',{{bubbles:true}}))"); pg.wait_for_timeout(500)
@@ -62,10 +62,10 @@ with sync_playwright() as p:
     pg.evaluate(touch_js('pointermove', 0, fy)); pg.wait_for_timeout(100)
     v2 = pg.evaluate("document.querySelector('.cwfm-mag-bubble b').textContent")
     check('左側空間不夠時自動縮格距：拖到視窗左緣就到最小值 70', v2 == '70', v2)
-    pg.evaluate(touch_js('pointermove', fx + 12, fy)); pg.wait_for_timeout(100)
-    pg.evaluate(touch_js('pointerup', fx + 12, fy)); pg.wait_for_timeout(600)
+    pg.evaluate(touch_js('pointermove', fx - 12, fy)); pg.wait_for_timeout(100)
+    pg.evaluate(touch_js('pointerup', fx - 12, fy)); pg.wait_for_timeout(600)
     e = pg.evaluate("({mag:!!document.querySelector('.cwfm-mag'), font:window.__cwfm.settings.fontSize, op:getComputedStyle(document.querySelector('.cwfm-settings-panel')).opacity})")
-    check('放開：放大版收起、面板恢復、套用最終值（右移 1 格＝155）', not e['mag'] and e['op'] == '1' and e['font'] == 155, e)
+    check('放開：放大版收起、面板恢復、套用最終值（左移 1 格＝145）', not e['mag'] and e['op'] == '1' and e['font'] == 145, e)
 
     # 4. 長按不選取文字、不跳長按選單
     us = pg.evaluate(f"(()=>{{const r={FONT}.closest('.cwfm-slider-row');const cs=getComputedStyle(r);return [cs.userSelect||cs.webkitUserSelect, getComputedStyle({FONT}).touchAction]}})()")
@@ -84,21 +84,10 @@ with sync_playwright() as p:
     pg.add_init_script("sessionStorage.setItem('cwfm-v188-test','1')")
     pg.goto(URL); pg.wait_for_timeout(4500)
     open_panel(pg)
-    g = pg.evaluate("""(()=>Object.fromEntries([...document.querySelectorAll('.cwfm-settings-panel .cwfm-group')].map(g=>[g.querySelector('.cwfm-group-title').textContent.trim(), g.querySelector('.cwfm-group-body').style.display!=='none'])))()""")
-    check('沒有收合紀錄：只展開「設定檔」「翻頁設定」「教學」，其他收合', all(v == (k in ('設定檔', '翻頁設定', '教學')) for k, v in g.items()) and g.get('教學') is True, g)
-    order = list(g.keys())
+    order = pg.evaluate("[...document.querySelectorAll('.cwfm-sec-item')].map(g=>g.textContent.trim())")  # v1.93.0：分組清單取代展開／收合，見 ft193.py
     check('「教學」在「關於」前面、「錯誤紀錄」後面', order.index('教學') == order.index('關於') - 1 and order.index('錯誤紀錄') < order.index('教學'), order)
     d = pg.evaluate("({a:window.__cwfm.settings.autoHideToolbar, v:window.__cwfm.settings.tapZoneVisible, z:document.querySelector('.cwfm-fields-wrap').style.zoom||'1'})")
     check('內建文字書：工具列自動隱藏開、點擊區不顯示；電腦不放大', d['a'] is True and d['v'] is False and d['z'] == '1', d)
-    pg.close(); ctx.close()
-    # 有收合紀錄的照紀錄
-    ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='zh-TW')
-    pg = ctx.new_page()
-    pg.add_init_script("sessionStorage.setItem('cwfm-v188-test','1')")
-    pg.add_init_script("if(!sessionStorage.getItem('seeded')){localStorage.setItem('cwfm-settings', JSON.stringify({groupCollapsedState:{'字體':false,'設定檔':true}}));sessionStorage.setItem('seeded','1')}")
-    pg.goto(URL); pg.wait_for_timeout(4500); open_panel(pg)
-    g2 = pg.evaluate("""(()=>Object.fromEntries([...document.querySelectorAll('.cwfm-settings-panel .cwfm-group')].map(g=>[g.querySelector('.cwfm-group-title').textContent.trim(), g.querySelector('.cwfm-group-body').style.display!=='none'])))()""")
-    check('有收合紀錄的分組照紀錄（字體展開、設定檔收合）', g2['字體'] is True and g2['設定檔'] is False, g2)
     pg.close(); ctx.close()
     # 首次教學：沒看過自動出現、三步、跳過／確定都記住、〔重新看教學〕
     kw = {'viewport': {'width': 1180, 'height': 820}, 'locale': 'zh-TW'}
@@ -114,12 +103,13 @@ with sync_playwright() as p:
             return {t:c.querySelector('.cwfm-tut-title').textContent, n:c.querySelector('.cwfm-tut-count').textContent, btn:c.querySelector('.cwfm-tut-next').textContent,
               inView:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight, rings:document.querySelectorAll('.cwfm-tut-ring').length,
               barsShown:!document.documentElement.classList.contains('cwfm-bars-hidden'), panel:!!document.querySelector('.cwfm-settings-panel.cwfm-open'),
-              open:[...document.querySelectorAll('.cwfm-settings-panel .cwfm-group')].filter(g=>g.querySelector('.cwfm-group-body').style.display!=='none').map(g=>g.querySelector('.cwfm-group-title').textContent.trim())}})()"""))
+              sec:document.querySelector('.cwfm-settings-panel').dataset.section}})()"""))
         if i < 3: pg.click('.cwfm-tut-next'); pg.wait_for_timeout(700)
     check('教學自動出現：三步依序、說明卡在畫面內、每步有框線', all(s and s['inView'] and s['rings'] >= 1 for s in st) and [s['t'] for s in st] == ['工具列會自動隱藏', '設定檔', '翻頁點擊區', '隨時可以重看'] and st[2]['btn'] == '下一步' and st[3]['btn'] == '確定', st)
     check('第 1 步工具列顯示、第 2 步打開設定面板', st[0]['barsShown'] and not st[0]['panel'] and st[1]['panel'], st)
-    check('教學期間只展開設定檔、翻頁設定、教學', all(sorted(x['open']) == sorted(['設定檔', '翻頁設定', '教學']) for x in st[1:]), [x['open'] for x in st])
+    check('教學每一步切到對應的分組', [x['sec'] for x in st[1:]] == ['group_theme', 'group_page_turn', 'group_tutorial'], [x['sec'] for x in st])
     if BR != 'firefox':
+        pg.evaluate("document.querySelector('.cwfm-settings-panel').cwfmSelectSection('group_typography')")
         fs = pg.evaluate("""(()=>{const P=document.querySelector('.cwfm-settings-panel');const f=s=>{const e=[...P.querySelectorAll(s)].find(x=>x.getBoundingClientRect().height>0);return e?parseFloat(getComputedStyle(e).fontSize):null};
             return {zoom:document.querySelector('.cwfm-fields-wrap').style.zoom||'', title:f('.cwfm-panel-header h3'), group:f('.cwfm-group-title'), label:f('.cwfm-field > label'), hint:f('.cwfm-field-hint')}})()""")
         check('觸控字階：不用 zoom；標題 20、分組標題＝項目名稱 17、說明 15（只靠字級與顏色分層）', fs['zoom'] == '' and fs['group'] == 17 and fs['label'] == 17 and fs['hint'] in (15, None) and fs['title'] in (20, None), fs)
@@ -131,9 +121,9 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(6000)
     check('看過之後重開不再出現', pg.evaluate("!document.querySelector('.cwfm-tut')"))
     open_panel(pg)
-    pg.evaluate("[...document.querySelectorAll('.cwfm-settings-panel .cwfm-group-title')].filter(h=>['字體','設定檔'].includes(h.textContent.trim())).forEach(h=>h.click())"); pg.wait_for_timeout(400)
-    OPEN = "[...document.querySelectorAll('.cwfm-settings-panel .cwfm-group')].filter(g=>g.querySelector('.cwfm-group-body').style.display!=='none').map(g=>g.querySelector('.cwfm-group-title').textContent.trim()).sort()"
-    before = pg.evaluate(OPEN); rec0 = pg.evaluate("JSON.stringify(window.__cwfm.settings.groupCollapsedState)")
+    pg.evaluate("document.querySelector('.cwfm-sec-item[data-cwfm-sec=group_font]').click()"); pg.wait_for_timeout(400)
+    CUR = "[document.querySelector('.cwfm-settings-panel').dataset.section, window.__cwfm.settings.settingsSection]"
+    before = pg.evaluate(CUR)
     pg.evaluate("[...document.querySelectorAll('.cwfm-settings-panel button')].find(b=>b.textContent==='重新看教學').click()"); pg.wait_for_timeout(800)
     rp = pg.evaluate("({on:!!document.querySelector('.cwfm-tut'), n:document.querySelector('.cwfm-tut-count')?.textContent})")
     check('「教學」分組〔重新看教學〕從第 1 步開始', rp['on'] and rp['n'] == '1 / 4', rp)
@@ -143,8 +133,8 @@ with sync_playwright() as p:
     pg.click('.cwfm-tut-next'); pg.wait_for_timeout(400)
     check('最後一步〔確定〕結束', pg.evaluate("!document.querySelector('.cwfm-tut')"))
     open_panel(pg)
-    after = pg.evaluate(OPEN); rec1 = pg.evaluate("JSON.stringify(window.__cwfm.settings.groupCollapsedState)")
-    check('教學結束後分組還原成使用者原本的展開／收合，收合紀錄沒被改', after == before and rec1 == rec0 and '字體' in before and '設定檔' not in before, [before, after, rec0, rec1])
+    after = pg.evaluate(CUR)
+    check('教學結束後回到使用者原本那一組，紀錄沒被改', after == before == ['group_font', 'group_font'], [before, after])
     pg.evaluate("document.querySelector('.cwfm-settings-panel .cwfm-close-btn')?.click()"); pg.wait_for_timeout(300)
     pg.evaluate("window.__cwfm.startTutorial()"); pg.wait_for_timeout(500)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
@@ -156,18 +146,18 @@ with sync_playwright() as p:
     if BR != 'firefox':
         ctx2 = b.new_context(viewport={'width': 1180, 'height': 820}, has_touch=True, locale='zh-TW', **({'is_mobile': True} if BR == 'chromium' else {}))
         pg2 = ctx2.new_page(); pg2.on('pageerror', lambda e: errs.append('pg2:' + str(e)[:300])); pg2.add_init_script("sessionStorage.setItem('cwfm-v188-test','1')"); pg2.goto(URL); pg2.wait_for_timeout(4500)
-        open_panel(pg2)
+        open_panel(pg2); pg2.evaluate("document.querySelector('.cwfm-settings-panel').classList.add('cwfm-show-all')")
         hit = pg2.evaluate("""(()=>{const out={};const probe=(name,el,dirs)=>{if(!el)return;el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;
             out[name]={size:[Math.round(r.width),Math.round(r.height)],ok:dirs.map(([dx,dy])=>{const t=document.elementFromPoint(cx+dx,cy+dy);return !!t&&(t===el||el.contains(t))})}};
           const P=document.querySelector('.cwfm-settings-panel');const vis=sel=>[...P.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().height>0);
           probe('plus',vis('.cwfm-stepper-btn:last-child'),[[0,-21],[0,21],[21,0]]);
           probe('minus',vis('.cwfm-stepper-btn:first-child'),[[0,-21],[0,21],[-21,0]]);
           probe('switch',vis('.cwfm-switch'),[[0,-21],[0,21]]);
-          probe('title',[...P.querySelectorAll('.cwfm-group')].find(g=>g.querySelector('.cwfm-group-body').style.display==='none').querySelector('.cwfm-group-title-collapsible'),[[0,-21],[0,21]]);
+          probe('title',P.querySelector('.cwfm-sec-item.cwfm-sec-on'),[[0,-21],[0,21]]);
           probe('close',P.querySelector('.cwfm-close-btn'),[[0,-21],[0,21],[-21,0]]);
           probe('chip',P.querySelector('.cwfm-keychip'),[[0,-21],[0,21]]);
           return out})()""")
-        check('觸控目標：− ＋、開關、分組標題、✕、標籤離中心 21px 仍點得到（≥ 44×44）', all(all(v['ok']) for v in hit.values()) and len(hit) == 6, hit)
+        check('觸控目標：− ＋、開關、分組清單、✕、標籤離中心 21px 仍點得到（≥ 44×44）', all(all(v['ok']) for v in hit.values()) and len(hit) == 6, hit)
         us2 = pg2.evaluate("getComputedStyle(document.querySelector('.cwfm-stepper-btn')).webkitTouchCallout || getComputedStyle(document.querySelector('.cwfm-stepper-btn')).userSelect")
         check('− ＋ 不能選取／不跳長按選單', us2 == 'none', us2)
         pg2.close(); ctx2.close()
