@@ -1,1 +1,1 @@
-Linuxserver.io version:- 0.6.28-ls415 Build-date:- 2026-12-20T04:53:57+00:00
+Linuxserver.io version:- 0.6.28-ls416 Build-date:- 2026-12-27T05:37:45+00:00
